@@ -1,11 +1,10 @@
 # unirend/php-static-server
 
-[![Packagist Version](https://img.shields.io/packagist/v/unirend/php-static-server)](https://packagist.org/packages/unirend/php-static-server)
-[![Packagist Downloads](https://img.shields.io/packagist/dt/unirend/php-static-server)](https://packagist.org/packages/unirend/php-static-server)
+[![Packagist Version](https://img.shields.io/packagist/v/unirend/php-static-server)](https://packagist.org/packages/unirend/php-static-server) [![Packagist Downloads](https://img.shields.io/packagist/dt/unirend/php-static-server)](https://packagist.org/packages/unirend/php-static-server)
 
-**Current version:** `0.0.2`
+**Current version:** `0.1.0`
 
-Serve [Unirend](https://github.com/keverw/unirend) SSG output on shared hosting (cPanel, Apache). Mirrors `StaticWebServer` from the Node.js package — reads the same `page-map.json` format, serves clean URLs, handles 404/500 error pages with correct status codes, range requests, and custom API routes.
+Serve [Unirend](https://github.com/keverw/unirend) SSG output on shared hosting (cPanel, Apache). Mirrors `StaticWebServer` from the Node.js package. It reads the same `page-map.json` format, serves clean URLs, handles 404/500 error pages with correct status codes, range requests, and custom API routes.
 
 <!-- toc -->
 
@@ -17,21 +16,23 @@ Serve [Unirend](https://github.com/keverw/unirend) SSG output on shared hosting 
   - [`assetFolders`](#assetfolders)
 - [Error Pages](#error-pages)
 - [Error Logging](#error-logging)
-  - [Default Behavior (logErrors: true)](#default-behavior-logerrors-true)
-  - [Custom Error Hook (onError)](#custom-error-hook-onerror)
-  - [Disabling Error Logging](#disabling-error-logging)
+  - [Default Behavior (`logErrors: true`)](#default-behavior-logerrors-true)
+  - [Custom Error Hook (`onError`)](#custom-error-hook-onerror)
+  - [Disabling `error_log()` Fallback](#disabling-error_log-fallback)
   - [PHP Error Log Location](#php-error-log-location)
 - [Custom Routes](#custom-routes)
   - [Route Path Normalization](#route-path-normalization)
-  - [Request body parsing](#request-body-parsing)
+  - [Request Body Parsing](#request-body-parsing)
 - [Range Requests](#range-requests)
 - [`.htaccess`](#htaccess)
 - [Local Development](#local-development)
 - [Versioning](#versioning)
+- [Changelog](#changelog)
+  - [0.1.0 (July 16, 2026)](#010-july-16-2026)
 - [Contributing to unirend-php](#contributing-to-unirend-php)
-  - [Running tests](#running-tests)
-  - [Running the demo locally](#running-the-demo-locally)
-  - [Publishing a new version](#publishing-a-new-version)
+  - [Running Tests](#running-tests)
+  - [Running the Demo Locally](#running-the-demo-locally)
+  - [Publishing a New Version](#publishing-a-new-version)
 - [License](#license)
 
 <!-- tocstop -->
@@ -49,7 +50,7 @@ composer require unirend/php-static-server
 
 ## Quick Start
 
-1. Build your Unirend SSG project — this produces a `build/client/` directory with `page-map.json` inside.
+1. Build your Unirend SSG project. This produces a `build/client/` directory with `page-map.json` inside.
 
 2. Copy the templates into your hosting document root:
 
@@ -77,20 +78,19 @@ $server->serve();
 
 ## Options
 
-| Option                  | Type             | Default                                 | Description                                                                                                                                                                       |
-| ----------------------- | ---------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `buildDir`              | `string`         | required                                | Absolute path to your SSG build directory                                                                                                                                         |
-| `pageMapPath`           | `string`         | `'page-map.json'`                       | Path to page map, relative to `buildDir`                                                                                                                                          |
-| `singleAssets`          | `array`          | `[]`                                    | Map individual files (favicon, robots.txt, etc.) — merged with page map, takes precedence on conflicts with page map and asset folders                                            |
-| `assetFolders`          | `array`          | `[]`                                    | URL prefix → directory mappings for asset folders                                                                                                                                 |
-| `notFoundPage`          | `string\|null`   | `null`                                  | Custom 404 page path, relative to `buildDir`                                                                                                                                      |
-| `errorPage`             | `string\|null`   | `null`                                  | Custom 500 page path, relative to `buildDir`                                                                                                                                      |
-| `cacheControl`          | `string`         | `'public, max-age=0, must-revalidate'`  | Cache-Control for HTML pages                                                                                                                                                      |
-| `immutableCacheControl` | `string`         | `'public, max-age=31536000, immutable'` | Cache-Control for hashed assets                                                                                                                                                   |
-| `detectImmutableAssets` | `bool`           | `true`                                  | Auto-detect content-hashed filenames                                                                                                                                              |
-| `isDevelopment`         | `bool`           | `false`                                 | Show stack traces in default 500 error page HTML                                                                                                                                  |
-| `logErrors`             | `bool`           | `true`                                  | Enable `error_log()` as the fallback when no `onError` hook is set (or when the hook throws)                                                                                      |
-| `onError`               | `callable\|null` | `null`                                  | Custom error hook called with `(\Throwable $e, string $context)`. Fires regardless of `logErrors`. If the hook throws, falls back to `error_log()` only if `logErrors` is `true`. |
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `buildDir` | `string` | required | Absolute path to your SSG build directory |
+| `pageMapPath` | `string` | `'page-map.json'` | Path to page map, relative to `buildDir` |
+| `singleAssets` | `array` | `[]` | Map individual files (favicon, robots.txt, etc.), merged with page map, takes precedence on conflicts with page map and asset folders |
+| `assetFolders` | `array` | `[]` | URL prefix → directory mappings for asset folders. A value can also be a `['path' => ..., 'detectImmutableAssets' => ...]` array to set immutable detection per folder |
+| `notFoundPage` | `string\|null` | `null` | Custom 404 page path, relative to `buildDir` |
+| `errorPage` | `string\|null` | `null` | Custom 500 page path, relative to `buildDir` |
+| `cacheControl` | `string` | `'public, max-age=0, must-revalidate'` | Cache-Control for HTML pages |
+| `immutableCacheControl` | `string` | `'public, max-age=31536000, immutable'` | Cache-Control for hashed assets |
+| `isDevelopment` | `bool` | `false` | Show stack traces in default 500 error page HTML |
+| `logErrors` | `bool` | `true` | Enable `error_log()` as the fallback when no `onError` hook is set (or when the hook throws) |
+| `onError` | `callable\|null` | `null` | Custom error hook called with `(\Throwable $e, string $context)`. Fires regardless of `logErrors`. If the hook throws, falls back to `error_log()` only if `logErrors` is `true`. |
 
 ### `singleAssets`
 
@@ -106,11 +106,17 @@ Map individual URLs to files, useful for `robots.txt`, `favicon.ico`, etc.
 
 ### `assetFolders`
 
-Map URL prefixes to asset directories. Files with content hashes in their names (e.g. `app.abc123ef.js`) automatically get immutable `Cache-Control` headers.
+Map URL prefixes to asset directories. Files with content hashes in their names (e.g. `app.abc123ef.js`) automatically get immutable `Cache-Control` headers when detection is on for that folder.
+
+Detection resolves per folder, mirroring `StaticWebServer` from the Node.js package: the per-folder value if you set one, otherwise the name-based default. That default is on for `/assets` (Vite's hashed build output) and off for every other folder, since those usually hold verbatim `public/` files where a name that merely looks hashed must not get a year-long immutable header. There is no top-level flag, so passing `detectImmutableAssets` at the top level throws. Detection is a filename heuristic: a dot or dash followed by a run of 6 or more characters from the base64url alphabet that contains at least one digit or uppercase letter, then another dot. Plain lowercase words like `some-multi-word.txt` or `apple-touch-icon.png` therefore do not match, though rarer false positives are still possible when a name segment does contain a digit or uppercase letter, such as an all-caps word with digits like `report-CHAPTER2.pdf`. The reverse miss is accepted too: a rare all-lowercase real hash (well under 0.1% of outputs) is indistinguishable from a word, so it falls back to the regular cache header rather than risking names like `chunk-vendors.js` being cached as immutable. Only opt a folder in when it genuinely contains fingerprinted files.
 
 ```php
 'assetFolders' => [
     '/assets' => 'assets',
+    // Per-folder config: opt another folder of hashed files into detection
+    '/downloads' => ['path' => 'downloads', 'detectImmutableAssets' => true],
+    // Verbatim files: plain string, detection off by default
+    '/.well-known' => '.well-known',
 ],
 ```
 
@@ -154,11 +160,11 @@ $server = new StaticServer([
 ]);
 ```
 
-If the hook itself throws, the error is silently caught and `error_log()` is used as a fallback (unless `logErrors: false`) — the 500 response is still sent correctly.
+If the hook itself throws, the error is silently caught and `error_log()` is used as a fallback (unless `logErrors: false`). The 500 response is still sent correctly.
 
 ### Disabling `error_log()` Fallback
 
-Set `logErrors: false` to disable the built-in `error_log()` fallback. A custom `onError` hook will still fire if one is provided — `logErrors` only controls whether `error_log()` is used:
+Set `logErrors: false` to disable the built-in `error_log()` fallback. A custom `onError` hook will still fire if one is provided. `logErrors` only controls whether `error_log()` is used:
 
 ```php
 $server = new StaticServer([
@@ -234,12 +240,12 @@ $server->addRoute('GET', '/api/posts/:id', function (
 $server->serve();
 ```
 
-### Request body parsing
+### Request Body Parsing
 
 The `$body` parameter in route handlers is parsed automatically based on the request's `Content-Type`:
 
-- `application/json` — decoded from the raw input stream
-- `application/x-www-form-urlencoded` — from `$_POST`
+- `application/json` is decoded from the raw input stream
+- `application/x-www-form-urlencoded` is parsed from `$_POST`
 
 ## Range Requests
 
@@ -255,7 +261,7 @@ RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^ index.php [L]
 ```
 
-Note there is **no** `!-f` condition. This means raw `.html` files are never served directly by Apache — all requests go through `index.php`. This prevents React hydration mismatches that would occur if a user accessed `/about.html` instead of `/about`.
+Note there is **no** `!-f` condition. This means raw `.html` files are never served directly by Apache. All requests go through `index.php`. This prevents React hydration mismatches that would occur if a user accessed `/about.html` instead of `/about`.
 
 ## Local Development
 
@@ -267,13 +273,26 @@ php -S localhost:8080 index.php
 
 ## Versioning
 
-This package is versioned independently from the `unirend` npm package. It targets a specific use case (PHP shared hosting) and changes less frequently — version numbers will not match between the two.
+This package is versioned independently from the `unirend` npm package. It targets a specific use case (PHP shared hosting) and changes less frequently, so version numbers will not match between the two.
+
+## Changelog
+
+Runs oldest to newest. The `0.0.x` line was early iteration that was not logged per version, so entries start at `0.1.0`.
+
+### 0.1.0 (July 16, 2026)
+
+- **Breaking:** Immutable-asset detection now resolves per folder, and the top-level `detectImmutableAssets` option is removed (the constructor throws if it is passed, pointing at the replacement). An `assetFolders` value can be a `['path' => ..., 'detectImmutableAssets' => ...]` array as well as a plain string, and detection is the per-folder value if given, otherwise a name-based default matching `StaticWebServer` from the `unirend` npm package: on for `/assets` (Vite's hashed build output), off for every other folder. Previously the top-level flag defaulted to `true` and applied to every folder, so a folder of verbatim `public/` files with a name that merely looks hashed was served with a year-long immutable header. Configs that mount only `/assets` keep identical behavior with no flag at all.
+- Fixed immutable-asset detection missing fingerprinted files whose hash contains `_` or `-`. Vite/Rollup hashes use the base64url alphabet, but detection only accepted alphanumerics, so a file like `index-CRJ_nHAW.css` was served with `must-revalidate` instead of the immutable Cache-Control header. Same fix applied as the `unirend` npm package, whose detection had the identical gap.
+- `assetFolders` URL prefix keys collapse repeated slashes now, and when two keys normalize to the same mount the last-declared entry wins, both matching `StaticWebServer` from the `unirend` npm package. Previously a key like `/images//generated` could never match a request, and duplicate-normalizing keys resolved first-declared-wins.
+- `singleAssets` URL keys are normalized now like `assetFolders` prefixes, matching `StaticWebServer` from the `unirend` npm package: a leading slash is ensured and repeated slashes are collapsed. Previously a key written as `robots.txt` or `/icons//logo.svg` was used verbatim, so it never matched any request and the asset silently 404ed.
+- `singleAssets` and `assetFolders` values that resolve outside `buildDir` through `..` segments or symlinks are rejected, matching the Node.js `StaticWebServer`. Previously `realpath()` normalized the traversal but did not verify that the result remained inside the build directory.
+- `assetFolders` mounts now resolve by longest matching URL prefix instead of declaration order, and prefixes only match on path-segment boundaries. Previously the first prefix that matched won, so a shallow mount like `/images` declared before a nested one like `/images/generated` swallowed every request meant for the nested mount, serving the wrong file or returning 404, and a raw prefix match let `/images/generated` capture `/images/generated-other/...` requests that belong to the shallow mount. Matches the `unirend` npm package, whose cache had the same ordering fix and already matched on boundaries.
 
 ## Contributing to unirend-php
 
-The canonical source for this package is the [unirend monorepo](https://github.com/keverw/unirend) — open issues and PRs there. The repository at [github.com/keverw/unirend-php](https://github.com/keverw/unirend-php) is a publish-only mirror that Packagist reads from; do not commit to it directly.
+The canonical source for this package is the [unirend monorepo](https://github.com/keverw/unirend), open issues and PRs there. Changes should be made in the main Unirend repo first, then published separately to the [github.com/keverw/unirend-php](https://github.com/keverw/unirend-php) mirror that Packagist reads from. Do not commit to the mirror directly except as part of the publish process.
 
-### Running tests
+### Running Tests
 
 From the monorepo root:
 
@@ -289,11 +308,11 @@ Run tests:
 bun run php-test
 ```
 
-### Running the demo locally
+### Running the Demo Locally
 
 A minimal demo site is included in the monorepo under `unirend-php/demo/` for development and testing purposes. It exercises clean URLs, a custom 404, an immutable-cached asset, and custom routes.
 
-**Note:** The demo is not included in the published Composer package — it's only available in the [monorepo](https://github.com/keverw/unirend).
+**Note:** The demo is not included in the published Composer package. It's only available in the [monorepo](https://github.com/keverw/unirend).
 
 ```bash
 cd unirend-php
@@ -304,7 +323,7 @@ php -S localhost:8080 index.php
 
 Open [http://localhost:8080](http://localhost:8080) and explore the links listed on the home page.
 
-### Publishing a new version
+### Publishing a New Version
 
 1. Update `unirend-php/version.json` with the new version number.
 2. Run the publish script from the monorepo root:
@@ -313,7 +332,7 @@ Open [http://localhost:8080](http://localhost:8080) and explore the links listed
 bun run php-publish
 ```
 
-The script clones the mirror repo, syncs files (excluding `vendor/`, `demo/`, `version.json`, etc.), updates the version line in this README, commits `Release vX.Y.Z`, tags it, and pushes — which triggers Packagist to update automatically via webhook.
+The script clones the mirror repo, syncs files (excluding `vendor/`, `demo/`, `version.json`, etc.), updates the version line in this README, commits `Release vX.Y.Z`, tags it, and pushes. That triggers Packagist to update automatically via webhook.
 
 ## License
 
